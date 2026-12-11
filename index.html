@@ -221,6 +221,7 @@ nav .btn{padding:9px 18px;font-size:.9rem}
 .av.sm{width:44px;height:44px}
 .hero-photo{display:block;position:absolute;z-index:1;right:4%;bottom:0;height:96%;width:auto;max-width:55%;object-fit:contain;object-position:bottom right;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 30%),linear-gradient(to top,transparent 0,#000 12%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 30%),linear-gradient(to top,transparent 0,#000 12%);mask-composite:intersect;opacity:.95}
 }
+#rain{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0}
 /* CTA */
 .cta{padding:120px 0 90px;text-align:center}
 .cta h2{font-size:clamp(2.4rem,10vw,5.5rem);margin-bottom:28px}
@@ -258,6 +259,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px}
 <div class="hero-wrap" id="heroWrap">
   <header class="hero">
     <div class="grid-bg" id="gridBg"></div>
+    <canvas id="rain" aria-hidden="true"></canvas>
     <img class="hero-photo" src="https://i.postimg.cc/52FtTmsf/file-00000000c29881f4b2382fdfca7f9124.png" alt="" onerror="this.remove()">
     <div class="wrap hero-grid">
       <div class="hero-in" id="heroIn">
@@ -336,7 +338,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px}
             <li>Built to run smooth on phones as well as computers</li>
           </ul>
           <div class="chips mono"><span>Three.js</span><span>3D</span><span>Game</span><span>Mobile-ready</span></div>
-          <a class="btn" href="#" target="_blank">View project →</a>
+          <a class="btn" href="https://9ja-city2000.vercel.app/" target="_blank" rel="noopener">View project →</a>
         </div>
         <div class="mockbox"><div class="mock game"><img class="shot" src="https://i.postimg.cc/YCVVfH5W/10-12-2026-10-27-43-REC.png" alt="9ja City screenshot"></div></div>
       </div>
@@ -383,6 +385,35 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const prog=el=>{const r=el.getBoundingClientRect();return clamp(-r.top/(r.height-innerHeight))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
+
+// code rain
+const rain=(()=>{
+  const cv=document.getElementById('rain'),cx=cv.getContext('2d');
+  const T=['{','}','(',')',';','=','>','<','/','0','1','const','await','fetch','=>','[]','&&','if','</>','sql','.js','.ts','rpc','200'];
+  let W,H,cols=[],run=false,last=0;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+    const gap=W<700?22:26,n=Math.ceil(W/gap);cols=Array.from({length:n},(_,i)=>({x:i*gap+gap/2,y:Math.random()*-H,v:2+Math.random()*3.2,t:T[Math.random()*T.length|0]}));cx.clearRect(0,0,W,H)}
+  function frame(t){
+    if(!run)return;requestAnimationFrame(frame);
+    if(t-last<33)return;last=t;
+    cx.globalCompositeOperation='destination-out';cx.fillStyle='rgba(0,0,0,.14)';cx.fillRect(0,0,W,H);
+    cx.globalCompositeOperation='source-over';cx.font='15px ui-monospace,Menlo,Consolas,monospace';cx.textAlign='center';
+    for(const c of cols){
+      cx.fillStyle='#e9e2ff';cx.fillText(c.t,c.x,c.y);
+      cx.fillStyle='rgba(167,139,250,.9)';cx.fillText(c.t,c.x,c.y-18);
+      c.y+=c.v*3;
+      if(c.y>H+20){c.y=Math.random()*-120;c.v=2+Math.random()*3.2}
+      if(Math.random()<.2)c.t=T[Math.random()*T.length|0];
+    }
+  }
+  addEventListener('resize',size);size();
+  return{
+    set(on){if(reduce)on=false;if(on&&!run){run=true;requestAnimationFrame(frame)}else if(!on&&run){run=false}},
+    el:cv
+  };
+})();
+
 // marquee
 $('#mq').innerHTML=Array(5).fill('<span class="f">JavaScript</span><span>Supabase</span><span class="f">Paystack</span><span>Three.js</span><span class="f">React</span><span>Vercel</span>').join('');
 
@@ -415,6 +446,10 @@ function update(){
   if(hp0){hp0.style.opacity=Math.max(0,1-hp*1.7)*.95;hp0.style.transform='translateY('+(hp*60)+'px)'}
   gridBg.style.transform='translateY('+(hp*140)+'px)';
   hint.style.opacity=1-hp*5;
+  // rain: appears as the hero fades, stops before the next section
+  const rp=Math.min(1,Math.max(0,(hp-.4)/.25))*Math.min(1,Math.max(0,(1-hp)/.12));
+  rain.el.style.opacity=rp;
+  rain.set(hp>.35&&hp<.995);
 
   // marquee follows scroll
   mq.style.transform='translateX('+(-(y*.7)%(mq.scrollWidth/5))+'px)';
